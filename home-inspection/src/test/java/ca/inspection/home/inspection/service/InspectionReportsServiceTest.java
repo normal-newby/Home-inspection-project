@@ -158,6 +158,47 @@ public class InspectionReportsServiceTest {
     }
 
     @Test
+    void newReport_leavesTheActionListOut() {
+        assertThat(new InspectionReport().getShowActionList()).isFalse();
+    }
+
+    @Test
+    void updateReportData_showActionListTrue_isPersisted() {
+        UUID bookingId = UUID.randomUUID();
+        InspectionReport report = reportFor(INSPECTION_NUMBER);
+        when(inspectionReportsRepository.findByInspectionBooking_IdLite(bookingId)).thenReturn(report);
+
+        inspectionReportsService.updateReportData(bookingId, Map.of("showActionList", "true"));
+
+        assertThat(report.getShowActionList()).isTrue();
+        assertThat(report.getShowInvoice()).isTrue();
+    }
+
+    @Test
+    void updateReportData_actionListPricedOnly_isPersisted() {
+        UUID bookingId = UUID.randomUUID();
+        InspectionReport report = reportFor(INSPECTION_NUMBER);
+        when(inspectionReportsRepository.findByInspectionBooking_IdLite(bookingId)).thenReturn(report);
+
+        assertThat(report.getActionListPricedOnly()).isFalse();
+        inspectionReportsService.updateReportData(bookingId, Map.of("actionListPricedOnly", "true"));
+
+        assertThat(report.getActionListPricedOnly()).isTrue();
+    }
+
+    @Test
+    void updateReportData_bodyWithoutShowActionList_leavesItAlone() {
+        UUID bookingId = UUID.randomUUID();
+        InspectionReport report = reportFor(INSPECTION_NUMBER);
+        report.setShowActionList(true);
+        when(inspectionReportsRepository.findByInspectionBooking_IdLite(bookingId)).thenReturn(report);
+
+        inspectionReportsService.updateReportData(bookingId, Map.of("showInvoice", "false"));
+
+        assertThat(report.getShowActionList()).isTrue();
+    }
+
+    @Test
     void readAppendixPdfBytes_reportHasNoAppendix_fallsBackToTheInspectorsOwn() throws IOException {
         InspectionReport report = reportFor(INSPECTION_NUMBER);
         Path profileAppendix = tempDir.resolve("appendix.pdf");

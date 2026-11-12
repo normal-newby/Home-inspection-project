@@ -498,6 +498,78 @@
     color: var(--label);
 }
 
+/* ── Option list: one checkbox row per optional report page ── */
+.option-list-hint {
+    margin: 0 0 0.75rem;
+}
+
+.option-list {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.option-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.option-row + .option-row {
+    border-top: 1px solid var(--border);
+}
+
+/* A sub-option hangs under its parent, lined up with the parent's text */
+.option-row--nested,
+.option-row + .option-row--nested {
+    border-top: none;
+    padding-top: 0;
+    padding-left: 2.95rem;  /* row padding + checkbox + gap */
+}
+
+.option-row--nested:has(input:disabled) {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.option-row--nested:has(input:disabled):hover {
+    background-color: transparent;
+}
+
+.option-row:hover {
+    background-color: var(--paper);
+}
+
+.option-row input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.option-title {
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.option-desc {
+    font-size: var(--fs-hint);
+    color: var(--muted);
+    line-height: 1.5;
+}
+
 /* ── Actions ── */
 .actions {
     display: flex;

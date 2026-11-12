@@ -5,7 +5,15 @@ import { bookingId } from "./getReport.js";
 
 const URI = `/api/reports/${bookingId}`;
 const URI_IMAGES = `/api/images/${bookingId}`;
-const fields = ['summary', 'emailBody', 'showInvoice'];
+const fields = ['summary', 'emailBody', 'showInvoice', 'showActionList', 'actionListPricedOnly'];
+
+// The cost filter only means something when the action list is on.
+const showActionList = document.getElementById("showActionList");
+const pricedOnly = document.getElementById("actionListPricedOnly");
+function syncSubOptions() {
+    pricedOnly.disabled = !showActionList.checked;
+}
+showActionList.addEventListener("change", syncSubOptions);
 
 const backLink = document.getElementById("backLink");
 if (backLink) backLink.href = writingScreen();
@@ -35,6 +43,7 @@ saveBtn.addEventListener("click", async () => {
 });
 resetBtn.addEventListener("click", async () => {
     await loadForm(URI, fields);
+    syncSubOptions();
     unsaved.markClean();
 });
 generateSummaryBtn?.addEventListener("click", () => generateSummary());
@@ -79,4 +88,5 @@ async function upload(url, file) {
     return Boolean(res?.ok);
 }
 
-loadForm(URI, fields);
+syncSubOptions();
+loadForm(URI, fields).then(syncSubOptions);

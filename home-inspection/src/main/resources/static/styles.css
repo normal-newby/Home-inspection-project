@@ -725,6 +725,102 @@ body {
     background-color: var(--bg-subtle);
 }
 
+/* Action List */
+
+.action-list-intro {
+    font-size: 9pt;
+    color: var(--ink-light);
+    margin: -4mm 0 6mm;
+}
+
+.action-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    table-layout: fixed;
+}
+
+/* Item / Condition / Recommendation / Est. Cost */
+.action-table th:nth-child(1) { width: 22%; }
+.action-table th:nth-child(2) { width: 22%; }
+.action-table th:nth-child(3) { width: 32%; }
+.action-table th:nth-child(4) { width: 24%; }
+
+.action-table thead tr {
+    background-color: var(--bg-header);
+}
+
+.action-table th {
+    text-align: left;
+    padding: 5px 8px;
+    font-weight: 600;
+    font-size: 7.5pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--card);
+}
+
+.action-table th:last-child,
+.action-table td.action-cost {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.action-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--ink);
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+.action-table tbody {
+    page-break-inside: auto;
+}
+
+.action-table tr {
+    page-break-inside: avoid;
+}
+
+.action-section-row td {
+    text-transform: capitalize;
+    font-size: 9.5pt;
+    font-weight: 700;
+    background-color: var(--bg-subtle);
+    border-left: 4px solid var(--bg-header);
+    padding-top: 6px;
+    padding-bottom: 6px;
+    page-break-after: avoid;
+}
+
+.action-total-row td {
+    font-size: 11pt;
+    font-weight: 700;
+    border-top: 2px solid var(--ink);
+    border-bottom: none;
+    padding-top: 4mm;
+}
+
+/* A six-figure range can outgrow the column; wrap at the dash rather than run off the page */
+.action-total-row td.action-cost {
+    white-space: normal;
+}
+
+.action-total-count {
+    font-size: 8.5pt;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.action-list-note {
+    font-size: 8pt;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-top: 6mm;
+}
+
 /* Report Sections */
 
 .report-sections {
