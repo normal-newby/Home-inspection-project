@@ -3,6 +3,7 @@ package ca.inspection.home.inspection.service;
 import ca.inspection.home.inspection.entity.Client;
 import ca.inspection.home.inspection.entity.InspectionBookings;
 import ca.inspection.home.inspection.entity.InspectorProfile;
+import ca.inspection.home.inspection.entity.Invoice;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -10,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -129,6 +131,34 @@ public class GoogleCalendarServiceTest {
         assertThat(description).contains("Phone: 416-555-0100");
         assertThat(description).contains("Booked by: Client");
         assertThat(description).doesNotContain("Referred by");
+        assertThat(description).doesNotContain("Price");
+    }
+
+    @Test
+    void buildEvent_withInvoices_descriptionShowsTotalWithTax() {
+        InspectionBookings booking = sampleBooking();
+        booking.setInvoices(new ArrayList<>(List.of(
+                new Invoice(null, "Inspection", new BigDecimal("400.00"), booking),
+                new Invoice(null, "Radon", new BigDecimal("100.00"), booking))));
+
+        Map<String, Object> event =
+                googleCalendarService.buildEvent(booking, BookingSchedule.of(booking));
+
+        assertThat(String.valueOf(event.get("description"))).contains("Price: $565.00");
+    }
+
+    @Test
+    void buildEvent_taxRemovedAndPaid_descriptionShowsSubtotalMarkedPaid() {
+        InspectionBookings booking = sampleBooking();
+        booking.setRemoveTax(true);
+        booking.setPaidInFull(true);
+        booking.setInvoices(new ArrayList<>(List.of(
+                new Invoice(null, "Inspection", new BigDecimal("400.00"), booking))));
+
+        Map<String, Object> event =
+                googleCalendarService.buildEvent(booking, BookingSchedule.of(booking));
+
+        assertThat(String.valueOf(event.get("description"))).contains("Price: $400.00 (paid)");
     }
 
     @Test
