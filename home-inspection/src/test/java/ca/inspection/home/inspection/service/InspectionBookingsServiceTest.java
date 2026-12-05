@@ -730,6 +730,20 @@ public class InspectionBookingsServiceTest {
     }
 
     @Test
+    void markCompleted_setsCompletedAndSaves() {
+        UUID id = UUID.randomUUID();
+        InspectionBookings booking = new InspectionBookings();
+        booking.setId(id);
+        booking.setStatus(BookingStatus.IN_PROGRESS);
+        when(inspectionBookingsRepository.findById(id)).thenReturn(Optional.of(booking));
+
+        inspectionBookingsService.markCompleted(id);
+
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.COMPLETED);
+        verify(inspectionBookingsRepository).save(booking);
+    }
+
+    @Test
     void status_rowsPredatingTheColumn_readBackAsScheduled() {
         InspectionBookings booking = new InspectionBookings();
         booking.setStatus(null);

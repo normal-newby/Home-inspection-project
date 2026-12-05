@@ -94,6 +94,14 @@ public class ReportViewController {
 
             Map<String, Object> sent = new HashMap<>(Map.of("sent", true, "to", String.join(", ", emails)));
             if (cc != null) sent.put("cc", cc);
+            // The email is already out, so a failure here must not turn the response into an error.
+            try {
+                inspectionBookingsService.markCompleted(bookingId);
+                sent.put("completed", true);
+            } catch (Exception e){
+                log.warn("Report sent but booking {} could not be marked completed", bookingId, e);
+                sent.put("completed", false);
+            }
             return ResponseEntity.ok().body(sent);
         } catch (Exception e){
             log.error("Failed to send report email for booking {}", bookingId, e);

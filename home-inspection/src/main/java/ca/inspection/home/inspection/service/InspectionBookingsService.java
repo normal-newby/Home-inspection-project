@@ -193,6 +193,13 @@ public class InspectionBookingsService {
         }
     }
 
+    // Called once the report has been emailed to the client.
+    public void markCompleted(UUID id){
+        InspectionBookings booking = findById(id);
+        booking.setStatus(BookingStatus.COMPLETED);
+        inspectionBookingsRepository.save(booking);
+    }
+
     public InspectionBookings findById(UUID id){
         return inspectionBookingsRepository.findById(id).orElseThrow();
     }

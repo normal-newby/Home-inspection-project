@@ -68,7 +68,8 @@ emailReportButton.addEventListener("click", async () => {
         if (!res.ok){
             notify(data.error || "Could not send the report", {error: true});
         } else {
-            notify(`Report sent to ${data.to}${data.cc ? ` (cc ${data.cc})` : ""}`);
+            notify(`Report sent to ${data.to}${data.cc ? ` (cc ${data.cc})` : ""}`
+                + (data.completed ? " and marked completed." : ", but it could not be marked completed."));
         }
     } catch (error){
         notify("Could not reach server.",{ error: true});
