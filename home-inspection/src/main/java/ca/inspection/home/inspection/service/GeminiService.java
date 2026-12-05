@@ -46,10 +46,14 @@ public class GeminiService {
     private static final String API_URL =
             "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
 
+    // Appliance fields live under interior; the summary gives them their own section.
+    private static final String APPLIANCES = "appliances";
+    private static final String APPLIANCES_FIELD = "Appliances";
+
     // Order the components are presented to the model (matches the report layout).
     private static final List<String> PLACE_ORDER = List.of(
             "structure", "roofing", "exterior", "electrical",
-            "heating", "cooling", "insulation", "plumbing", "interior"
+            "heating", "cooling", "insulation", "plumbing", "interior", APPLIANCES
     );
 
     public String generateSummary(InspectionReport report) {
@@ -120,16 +124,16 @@ public class GeminiService {
         return sb.toString().trim();
     }
 
-    private String buildPrompt(InspectionReport report) {
+    String buildPrompt(InspectionReport report) {
         // Issues the inspector chose to include in the summary, grouped by component.
         Map<String, List<InspectionField>> issuesByPlace = report.getFields().stream()
                 .filter(f -> Boolean.TRUE.equals(f.getIncludeInSummary()))
                 .filter(f -> f.getInspectionFieldDefinition() != null)
                 .filter(f -> "recommendations".equals(f.getInspectionFieldDefinition().getFieldType()))
                 .filter(f -> f.getInspectionRecommendationField() != null)
-                .filter(f -> f.getInspectionFieldDefinition().getFieldPlace() != null)
+                .filter(f -> placeOf(f) != null)
                 .collect(Collectors.groupingBy(
-                        f -> f.getInspectionFieldDefinition().getFieldPlace().toLowerCase(),
+                        GeminiService::placeOf,
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
@@ -137,10 +141,21 @@ public class GeminiService {
         // Every component that was inspected, so components with no issues are still listed as "good".
         Set<String> inspectedPlaces = report.getFields().stream()
                 .filter(f -> f.getInspectionFieldDefinition() != null)
-                .map(f -> f.getInspectionFieldDefinition().getFieldPlace())
+                .map(GeminiService::placeOf)
                 .filter(Objects::nonNull)
-                .map(String::toLowerCase)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        // Appliances the inspector recorded as present in the home.
+        List<String> appliancesPresent = report.getFields().stream()
+                .filter(f -> f.getInspectionFieldDefinition() != null)
+                .filter(f -> APPLIANCES_FIELD.equals(f.getInspectionFieldDefinition().getFieldName()))
+                .filter(f -> "description".equals(f.getInspectionFieldDefinition().getFieldType()))
+                .map(InspectionField::getDisplayValue)
+                .filter(HelperFunctions::notBlank)
+                .map(String::trim)
+                .distinct()
+                .sorted()
+                .toList();
 
         List<String> orderedPlaces = new ArrayList<>();
         for (String p : PLACE_ORDER) {
@@ -157,6 +172,9 @@ public class GeminiService {
         StringBuilder data = new StringBuilder();
         for (String place : orderedPlaces) {
             data.append("\n").append(place.toUpperCase()).append(":\n");
+            if (APPLIANCES.equals(place) && !appliancesPresent.isEmpty()) {
+                data.append("  Appliances present: ").append(String.join(", ", appliancesPresent)).append("\n");
+            }
             List<InspectionField> issues = issuesByPlace.get(place);
             if (issues == null || issues.isEmpty()) {
                 data.append("  No significant issues flagged (in good condition).\n");
@@ -165,6 +183,9 @@ public class GeminiService {
             for (InspectionField field : issues) {
                 InspectionRecommendationField r = field.getInspectionRecommendationField();
                 data.append("  - ");
+                if (APPLIANCES.equals(place)) {
+                    data.append("Appliance: ").append(applianceName(field)).append(" | ");
+                }
                 // The condition the inspector recorded
                 if (notBlank(field.getDisplayValue())) {
                     data.append("Condition: ").append(field.getDisplayValue().trim()).append(" | ");
@@ -207,12 +228,28 @@ public class GeminiService {
                   - Write the component name in UPPERCASE (e.g. "The STRUCTURE condition is good.").
                   - If issues are listed for that component, describe each of them in plain, professional sentences.
                   - If no issues are listed, simply state that the component is in good condition.
+                For APPLIANCES, first name the appliances present in the home, then describe any issues with them.
 
                 Be factual: only describe issues that appear in the data. Do not invent problems that are not listed.
                 Do not use markdown or bullet characters; output plain text only.
 
                 Here is the inspection data grouped by component:
                 """ + data;
+    }
+
+    // "Appliances" (the list of what's present) and "Appliances|Dishwasher" etc. form the appliances section.
+    private static String placeOf(InspectionField field) {
+        String name = field.getInspectionFieldDefinition().getFieldName();
+        if (name != null && (name.equals(APPLIANCES_FIELD) || name.startsWith(APPLIANCES_FIELD + "|"))) {
+            return APPLIANCES;
+        }
+        String place = field.getInspectionFieldDefinition().getFieldPlace();
+        return place == null ? null : place.toLowerCase();
+    }
+
+    private static String applianceName(InspectionField field) {
+        String name = field.getInspectionFieldDefinition().getFieldName();
+        return name.substring(name.indexOf('|') + 1).trim();
     }
 
     private String buildLocation(InspectionRecommendationField r) {
