@@ -3,10 +3,12 @@ package ca.inspection.home.inspection.service;
 import ca.inspection.home.inspection.entity.Client;
 import ca.inspection.home.inspection.entity.InspectionBookings;
 import ca.inspection.home.inspection.entity.InspectorProfile;
+import ca.inspection.home.inspection.entity.Invoice;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static ca.inspection.home.inspection.service.HelperFunctions.fullName;
 import static ca.inspection.home.inspection.service.HelperFunctions.notBlank;
@@ -181,6 +184,7 @@ public class GoogleCalendarService {
         }
         appendLine(description, "Booked by", booking.getBookedBy());
         appendLine(description, "Referred by", booking.getReferredBy());
+        appendLine(description, "Price", formatPrice(booking));
         if (booking.getInspectionNumber() != null) {
             appendLine(description, "Inspection #", String.valueOf(booking.getInspectionNumber()));
         }
@@ -191,6 +195,20 @@ public class GoogleCalendarService {
         if (value != null && !value.isBlank() && !"None".equalsIgnoreCase(value.trim())) {
             sb.append(label).append(": ").append(value.trim()).append("\n");
         }
+    }
+
+    // Total with tax, same figure the bookings list shows.
+    private static String formatPrice(InspectionBookings booking) {
+        List<Invoice> invoices = booking.getInvoices();
+        if (invoices == null || invoices.stream().allMatch(invoice -> invoice.getFee() == null)) return null;
+        BigDecimal subtotal = invoices.stream()
+                .map(Invoice::getFee)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal total = InspectionBookingsService
+                .invoiceAmount(subtotal, Boolean.TRUE.equals(booking.getRemoveTax())).getTotal();
+        String price = "$" + total.toPlainString();
+        return Boolean.TRUE.equals(booking.getPaidInFull()) ? price + " (paid)" : price;
     }
 
     private static String formatAddress(InspectionBookings booking) {

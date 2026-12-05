@@ -7,17 +7,19 @@ import ca.inspection.home.inspection.DTO.NavSection;
 import ca.inspection.home.inspection.DTO.ReportDiagram;
 import ca.inspection.home.inspection.entity.*;
 import ca.inspection.home.inspection.repository.ImageAnnotationRepository;
+import ca.inspection.home.inspection.repository.InspectionBookingsRepository;
 import ca.inspection.home.inspection.repository.InspectionImagesRepository;
 import ca.inspection.home.inspection.repository.InspectionRecommendationFieldRepository;
 import ca.inspection.home.inspection.repository.InspectionFieldDefinitionValueRepository;
 import ca.inspection.home.inspection.repository.InspectionReportsRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.tomcat.util.http.fileupload.ByteArrayOutputStream;
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
@@ -27,6 +29,8 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -58,9 +62,6 @@ public class ReportViewService {
     private InspectionImagesService inspectionImagesService;
 
     @Autowired
-    private InspectionReportsService inspectionReportsService;
-
-    @Autowired
     private ObjectMapper objectMapper;
 
     @Value("${pdf.service.url}")
@@ -68,6 +69,12 @@ public class ReportViewService {
 
     @Autowired
     private InspectionImagesRepository inspectionImagesRepository;
+
+    @Autowired
+    private InspectionBookingsRepository inspectionBookingsRepository;
+
+    @Autowired
+    private InspectionReportsRepository inspectionReportsRepository;
 
     @Autowired
     private ImageAnnotationRepository imageAnnotationRepository;
@@ -80,6 +87,21 @@ public class ReportViewService {
 
     @Autowired
     private InspectionFieldDefinitionValueRepository inspectionFieldDefinitionValueRepository;
+
+    public record ReportData(InspectionBookings booking, InspectionReport report) {}
+
+    // Everything the report reads from the database, in one short transaction. Encoding the
+    // photos and rendering the PDF come after it, so neither holds a connection.
+    @Transactional(readOnly = true)
+    public ReportData loadReportData(UUID bookingId){
+        InspectionBookings booking = inspectionBookingsRepository.findById(bookingId).orElseThrow();
+        Hibernate.initialize(booking.getClients());
+        Hibernate.initialize(booking.getInvoices());
+
+        InspectionReport report = inspectionReportsRepository.findByInspectionBooking_Id(bookingId);
+        getOtherFields(report);
+        return new ReportData(booking, report);
+    }
 
     public void getOtherFields(InspectionReport report){
         List<UUID> fieldIds = report.getFields().stream().map(InspectionField::getId).toList();
@@ -108,7 +130,7 @@ public class ReportViewService {
         report.getFields().forEach(field -> {
             List<InspectionImage> images = imagesMap.getOrDefault(field.getId(), new ArrayList<>());
             images.forEach(img ->
-                    img.replaceAnnotations(annotationMap.getOrDefault(img.getId(), Set.of())));
+                    img.setReportAnnotations(annotationMap.getOrDefault(img.getId(), Set.of())));
             field.setInspectionImages(images);
         });
 
@@ -196,7 +218,7 @@ public class ReportViewService {
                 field.getInspectionImages().forEach(image -> {
                     ImageLocation location =
                             ImageLocation.of(inspectionNumber, image.getImageUrl());
-                    String src = inspectionImagesService.toBase64(location, image.getAnnotations());
+                    String src = inspectionImagesService.toBase64(location, image.getReportAnnotations());
                     image.setBase64(src);
                 });
 
@@ -356,7 +378,32 @@ public class ReportViewService {
 
     // PDF generation
 
-    public byte[] generatePdf(String templateName, Context context, UUID bookingId, InspectionReport report){
+    static final int KEPT_RENDERS = 3;
+
+    private record RenderedPdf(String inputHash, byte[] pdf) {}
+
+    // The last few rendered reports by booking, so emailing right after a preview does not
+    // render again. One is reused only while the HTML and appendix it came from are unchanged.
+    private final Map<UUID, RenderedPdf> renderedPdfs = Collections.synchronizedMap(
+            new LinkedHashMap<>(8, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<UUID, RenderedPdf> eldest) {
+                    return size() > KEPT_RENDERS;
+                }
+            });
+
+    private static String hashOf(String html, byte[] appendixBytes){
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update(html.getBytes(StandardCharsets.UTF_8));
+            if (appendixBytes != null) digest.update(appendixBytes);
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public byte[] generatePdf(String templateName, Context context, UUID bookingId, byte[] appendixBytes){
         // try-with-resources: an unclosed stream keeps a handle on the file, which on Windows
         // blocks the next build from overwriting target/classes/static/styles.css.
         try (InputStream stylesheet = getClass().getClassLoader().getResourceAsStream("static/styles.css")) {
@@ -372,6 +419,13 @@ public class ReportViewService {
 
         String html = templateEngine.process(templateName, context);
 
+        String inputHash = hashOf(html, appendixBytes);
+        RenderedPdf earlier = renderedPdfs.get(bookingId);
+        if (earlier != null && earlier.inputHash().equals(inputHash)){
+            log.debug("Report for booking {} is unchanged; reusing its last render", bookingId);
+            return earlier.pdf();
+        }
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 
@@ -379,7 +433,6 @@ public class ReportViewService {
         body.put("html", html);
         body.put("bookingId", bookingId);
 
-        byte[] appendixBytes = inspectionReportsService.readAppendixPdfBytes(report);
         if (appendixBytes != null){
             body.put("appendixBase64", Base64.getEncoder().encodeToString(appendixBytes));
         }
@@ -393,6 +446,8 @@ public class ReportViewService {
                 byte[].class
         );
 
-        return response.getBody();
+        byte[] pdf = response.getBody();
+        if (pdf != null) renderedPdfs.put(bookingId, new RenderedPdf(inputHash, pdf));
+        return pdf;
     }
 }

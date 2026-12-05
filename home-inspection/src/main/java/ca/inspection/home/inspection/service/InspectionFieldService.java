@@ -73,10 +73,8 @@ public class InspectionFieldService {
             UUID bookingId, String place, String type
     ){
         try {
-            InspectionReport report = inspectionBookingsService.getReportFromBooking(bookingId);
             List<InspectionField> fields = inspectionFieldRepository
-                    .getExistingFieldsForPlaceAndType(report.getId(), place, type);
-            attachAnnotations(fields);
+                    .getExistingFieldsForPlaceAndType(bookingId, place, type);
             return fields.stream()
                     .collect(Collectors.groupingBy(field -> field.getInspectionFieldDefinition().getId()));
         } catch (Exception e){
@@ -84,25 +82,6 @@ public class InspectionFieldService {
                     bookingId, place, type, e);
             return Map.of();
         }
-    }
-
-    // Loads the annotations for every image on these fields in one query and wires them onto the images
-    private void attachAnnotations(List<InspectionField> fields){
-        List<InspectionImage> images = fields.stream()
-                .map(InspectionField::getInspectionImages)
-                .filter(Objects::nonNull)
-                .flatMap(List::stream)
-                .toList();
-        if (images.isEmpty()) return;
-
-        List<UUID> imageIds = images.stream().map(InspectionImage::getId).toList();
-        Map<UUID, Set<ImageAnnotation>> annotationMap = imageAnnotationRepository
-                .findByInspectionImageIdIn(imageIds).stream()
-                .collect(Collectors.groupingBy(ann -> ann.getInspectionImage().getId(),
-                        Collectors.toSet()));
-
-        images.forEach(img -> img.replaceAnnotations(
-                annotationMap.getOrDefault(img.getId(), Set.of())));
     }
 
     @Transactional
@@ -358,7 +337,7 @@ public class InspectionFieldService {
     public ResponseEntity<?> addRecommendationField(UUID fieldId, InspectionRecommendationField recommendationField,
                                                     Boolean saveAsDefaultImplication){
         try {
-            InspectionField field = inspectionFieldRepository.findById(fieldId)
+            InspectionField field = inspectionFieldRepository.findWithRecommendationAndValue(fieldId)
                     .orElseThrow(() -> new RuntimeException("Field not found"));
             InspectionRecommendationField existing = field.getInspectionRecommendationField();
             InspectionFieldDefinitionValue definitionValue = field.getSelectedValue();
