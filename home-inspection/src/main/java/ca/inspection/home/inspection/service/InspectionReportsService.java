@@ -71,9 +71,18 @@ public class InspectionReportsService {
                 }
             });
 
-            if (body.containsKey("showInvoice")) {
-                report.setShowInvoice(Boolean.parseBoolean(body.get("showInvoice")));
-            }
+            // Report options
+            Map<String, Consumer<Boolean>> flags = Map.of(
+                    "showInvoice", report::setShowInvoice,
+                    "showActionList", report::setShowActionList,
+                    "actionListPricedOnly", report::setActionListPricedOnly
+            );
+
+            flags.forEach((key, setter) -> {
+                if (body.containsKey(key)) {
+                    setter.accept(Boolean.parseBoolean(body.get(key)));
+                }
+            });
 
             inspectionReportsRepository.save(report);
             return ResponseEntity.ok(ReportSettings.of(report));

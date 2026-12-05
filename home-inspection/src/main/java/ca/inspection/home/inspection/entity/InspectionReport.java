@@ -60,6 +60,14 @@ public class InspectionReport {
     @Column(name = "show_invoice", columnDefinition = "BOOLEAN DEFAULT TRUE")
     private Boolean showInvoice = true;
 
+    // Opt-in: the action list prints cost estimates, which the summary leaves out.
+    @Column(name = "show_action_list", columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private Boolean showActionList = false;
+
+    // Action list leaves out recommendations that have no cost estimate.
+    @Column(name = "action_list_priced_only", columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private Boolean actionListPricedOnly = false;
+
     @OneToMany(mappedBy = "inspectionReport", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private Set<InspectionImage> images = new HashSet<>();

@@ -138,6 +138,10 @@ public class ReportViewController {
         context.setVariable("invoiceAmount", amount);
         context.setVariable("profile", profile);
         context.setVariable("summaryFields", summaryFields);
+        if (Boolean.TRUE.equals(report.getShowActionList())) {
+            context.setVariable("actionList", reportViewService.getActionList(
+                    fields, Boolean.TRUE.equals(report.getActionListPricedOnly())));
+        }
         context.setVariable("allFields", allFields);
         context.setVariable("report", report);
         context.setVariable("navSections", reportViewService.getPopulatedNavSections(

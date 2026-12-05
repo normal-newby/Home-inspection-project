@@ -1,5 +1,6 @@
 package ca.inspection.home.inspection.service;
 
+import ca.inspection.home.inspection.DTO.ActionList;
 import ca.inspection.home.inspection.DTO.FieldGroup;
 import ca.inspection.home.inspection.entity.InspectionField;
 import ca.inspection.home.inspection.entity.InspectionFieldDefinition;
@@ -212,5 +213,69 @@ public class ReportTemplateRenderTest {
 
         assertThat(grouped).contains("report-field-entry--grouped");
         assertThat(single).doesNotContain("report-field-entry--grouped");
+    }
+
+    // Action list
+
+    private String renderActionList(ActionList actionList) {
+        Context context = new Context();
+        context.setVariable("actionList", actionList);
+        return templateEngine.process("report", Set.of("#action-list-page"), context);
+    }
+
+    private static InspectionField priced(InspectionFieldDefinition definition, String condition,
+                                          String task, String lower, String upper) {
+        InspectionField field = field(definition, condition);
+        InspectionRecommendationField recommendation = new InspectionRecommendationField();
+        recommendation.setTask(task);
+        recommendation.setLower_cost(lower);
+        recommendation.setUpper_cost(upper);
+        field.setInspectionRecommendationField(recommendation);
+        return field;
+    }
+
+    @Test
+    void actionList_rendersEachItemAndTheTotal() {
+        InspectionFieldDefinition gutters = definition("Gutters", "roofing", "recommendations");
+        InspectionFieldDefinition panel = definition("Panel", "electrical", "recommendations");
+
+        String html = renderActionList(reportViewService.getActionList(List.of(
+                priced(gutters, "Leaking", "Repair", "200", "400"),
+                priced(panel, "Double tap", "Correct", "150", null)), false));
+
+        assertThat(html).contains("Action List", "Gutters", "Leaking", "Repair", "$200 – $400",
+                "Double tap", "Correct", "$150", "$350 – $550", "(2 items)");
+        assertThat(occurrences(html, "class=\"action-section-row\"")).isEqualTo(2);
+        assertThat(occurrences(html, "class=\"action-item-row\"")).isEqualTo(2);
+        assertThat(html).doesNotContain("not included in the total");
+    }
+
+    @Test
+    void actionList_unpricedItems_areFlaggedUnderTheTotal() {
+        InspectionFieldDefinition gutters = definition("Gutters", "roofing", "recommendations");
+
+        String html = renderActionList(reportViewService.getActionList(List.of(
+                priced(gutters, "Leaking", "Repair", "200", null),
+                priced(gutters, "Loose", "Secure", null, null)), false));
+
+        assertThat(html).contains("(1 of 2 items priced)", "not included in the total");
+    }
+
+    @Test
+    void actionList_pricedOnly_dropsUnpricedItemsAndSaysSo() {
+        InspectionFieldDefinition gutters = definition("Gutters", "roofing", "recommendations");
+
+        String html = renderActionList(reportViewService.getActionList(List.of(
+                priced(gutters, "Leaking", "Repair", "200", null),
+                priced(gutters, "Loose", "Secure", null, null)), true));
+
+        assertThat(html).contains("Leaking", "(1 item)", "that have a cost estimate")
+                .doesNotContain("Loose", "not included in the total");
+    }
+
+    @Test
+    void actionList_leftOutWhenNotRequestedOrEmpty() {
+        assertThat(renderActionList(null)).doesNotContain("action-list-page");
+        assertThat(renderActionList(ActionList.of(List.of()))).doesNotContain("action-list-page");
     }
 }

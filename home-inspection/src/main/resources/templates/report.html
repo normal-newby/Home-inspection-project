@@ -279,6 +279,56 @@
 
 </div>
 
+<!-- ACTION LIST: shares the summary's page header. Only set when the report option is ticked. -->
+<div id="action-list-page" class="page-break-after" style="page: summary-page"
+     th:if="${actionList != null and !actionList.isEmpty()}">
+
+    <div class="summary-title">Action List</div>
+    <p class="action-list-intro"
+       th:text="${actionList.pricedOnly}
+                ? 'Recommendations in this report that have a cost estimate, with the suggested task.'
+                : 'Every recommendation in this report, with the suggested task and estimated cost.'"></p>
+
+    <table class="action-table">
+        <thead>
+        <tr>
+            <th>Item</th>
+            <th>Condition</th>
+            <th>Recommendation</th>
+            <th>Est. Cost</th>
+        </tr>
+        </thead>
+        <!-- One tbody per section, so a heading row stays with its items -->
+        <tbody th:each="section : ${actionList.sections}">
+        <tr class="action-section-row">
+            <td colspan="4" th:text="${section.place}"
+                th:style="'border-left-color: var(--place-' + ${section.place} + ', var(--bg-header))'"></td>
+        </tr>
+        <tr th:each="item : ${section.items}" class="action-item-row">
+            <td th:text="${item.finding}"></td>
+            <td th:text="${item.condition}"></td>
+            <td th:text="${item.task}"></td>
+            <td class="action-cost" th:text="${item.cost}"></td>
+        </tr>
+        </tbody>
+        <!-- Not a tfoot: WeasyPrint repeats those at the bottom of every page -->
+        <tbody>
+        <tr class="action-total-row">
+            <td colspan="3">
+                Estimated Total
+                <span class="action-total-count" th:text="|(${actionList.countLabel()})|"></span>
+            </td>
+            <td class="action-cost" th:text="${actionList.total}"></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p class="action-list-note">
+        Costs are rough estimates for budgeting only; get quotes from qualified contractors before work begins.
+        <th:block th:if="${actionList.hasUnpriced()}">Items without an estimate are not included in the total.</th:block>
+    </p>
+</div>
+
 <!-- Report Sections -->
 <div id="report-sections">
     <div th:each="placeEntry : ${allFields}"

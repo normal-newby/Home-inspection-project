@@ -66,22 +66,38 @@
                 </div>
             </div>
 
-            <div class="card collapsible" data-card="invoice">
-                <button type="button" class="card-toggle" aria-expanded="false" aria-controls="card-invoice">
-                    <span class="card-title">Invoice Page</span>
+            <div class="card collapsible" data-card="report-options">
+                <button type="button" class="card-toggle" aria-expanded="false" aria-controls="card-report-options">
+                    <span class="card-title">Report Options</span>
                     <span class="card-chevron" aria-hidden="true"></span>
                 </button>
-                <div class="card-body" id="card-invoice" hidden>
-                    <div class="form-grid full">
-                        <div class="field">
-                            <div class="checkbox-field">
-                                <input type="checkbox" id="showInvoice">
-                                <label for="showInvoice">Show invoice page</label>
-                            </div>
-                            <p class="field-hint">
-                                Untick to leave the invoice page out of the generated report.
-                            </p>
-                        </div>
+                <div class="card-body" id="card-report-options" hidden>
+                    <p class="field-hint option-list-hint">Choose which optional pages go into the generated PDF.</p>
+                    <div class="option-list">
+                        <label class="option-row" for="showInvoice">
+                            <input type="checkbox" id="showInvoice">
+                            <span class="option-text">
+                                <span class="option-title">Invoice page</span>
+                                <span class="option-desc">Fees, taxes and the total due, placed after the cover letter.</span>
+                            </span>
+                        </label>
+                        <label class="option-row" for="showActionList">
+                            <input type="checkbox" id="showActionList">
+                            <span class="option-text">
+                                <span class="option-title">Action list</span>
+                                <span class="option-desc">
+                                    Every recommendation with its condition, task and estimated cost, with the costs
+                                    totalled. Placed after the summary.
+                                </span>
+                            </span>
+                        </label>
+                        <label class="option-row option-row--nested" for="actionListPricedOnly">
+                            <input type="checkbox" id="actionListPricedOnly">
+                            <span class="option-text">
+                                <span class="option-title">Only items with a cost</span>
+                                <span class="option-desc">Leave recommendations without a cost estimate off the action list.</span>
+                            </span>
+                        </label>
                     </div>
                 </div>
             </div>

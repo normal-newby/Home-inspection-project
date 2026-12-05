@@ -1,5 +1,6 @@
 package ca.inspection.home.inspection.service;
 
+import ca.inspection.home.inspection.DTO.ActionList;
 import ca.inspection.home.inspection.DTO.FieldGroup;
 import ca.inspection.home.inspection.DTO.ImageLocation;
 import ca.inspection.home.inspection.DTO.NavSection;
@@ -298,6 +299,11 @@ public class ReportViewService {
                         Collectors.toList()
                 ));
 
+    }
+
+    // Every recommendation, not just the ones ticked for the summary, so the cost total is complete.
+    public ActionList getActionList(List<InspectionField> sortedFields, boolean pricedOnly){
+        return ActionList.of(sortedFields, pricedOnly);
     }
 
     public void setCoverPageImageBase64(InspectionReport report){
