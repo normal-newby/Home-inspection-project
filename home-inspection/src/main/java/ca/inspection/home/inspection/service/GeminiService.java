@@ -193,7 +193,7 @@ public class GeminiService {
                 if (notBlank(r.getTask())) {
                     data.append("Issue: ").append(r.getTask().trim());
                 }
-                String location = buildLocation(r);
+                String location = r.getLocationDisplay();
                 if (notBlank(location)) {
                     data.append(" | Location: ").append(location);
                 }
@@ -250,21 +250,6 @@ public class GeminiService {
     private static String applianceName(InspectionField field) {
         String name = field.getInspectionFieldDefinition().getFieldName();
         return name.substring(name.indexOf('|') + 1).trim();
-    }
-
-    private String buildLocation(InspectionRecommendationField r) {
-        String base = r.getLocationDisplay();
-        boolean hasRoom = notBlank(r.getRoom());
-        if (notBlank(base) && hasRoom) {
-            return base + ", " + r.getRoom().trim();
-        }
-        if (notBlank(base)) {
-            return base;
-        }
-        if (hasRoom) {
-            return r.getRoom().trim();
-        }
-        return null;
     }
 
     private String buildCost(InspectionRecommendationField r) {

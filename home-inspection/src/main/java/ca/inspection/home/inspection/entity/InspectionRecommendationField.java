@@ -1,6 +1,8 @@
 package ca.inspection.home.inspection.entity;
 
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 
@@ -43,17 +45,10 @@ public class InspectionRecommendationField {
 
     @Transient
     public String getLocationDisplay() {
-        boolean hasDirection = direction != null && !direction.isBlank();
-        boolean hasFloorLevel = floorLevel != null && !floorLevel.isBlank();
-
-        if (hasDirection && hasFloorLevel) {
-            return direction + ", " + floorLevel;
-        } else if (hasDirection) {
-            return direction;
-        } else if (hasFloorLevel) {
-            return floorLevel;
-        } else {
-            return null;
-        }
+        String display = Stream.of(direction, floorLevel, room)
+                .filter(part -> part != null && !part.isBlank())
+                .map(String::trim)
+                .collect(Collectors.joining(", "));
+        return display.isEmpty() ? null : display;
     }
 }

@@ -38,6 +38,24 @@ public class InspectionRecommendationFieldTest {
     }
 
     @Test
+    void getLocationDisplay_withRoom_appendsRoomLast(){
+        InspectionRecommendationField field = new InspectionRecommendationField();
+        field.setDirection("North");
+        field.setFloorLevel("2nd Floor");
+        field.setRoom(" Kitchen ");
+
+        assertThat(field.getLocationDisplay()).isEqualTo("North, 2nd Floor, Kitchen");
+    }
+
+    @Test
+    void getLocationDisplay_roomOnly_displayedCorrectly(){
+        InspectionRecommendationField field = new InspectionRecommendationField();
+        field.setRoom("Kitchen");
+
+        assertThat(field.getLocationDisplay()).isEqualTo("Kitchen");
+    }
+
+    @Test
     void getLocationDisplay_bothNull_returnsNull(){
         InspectionRecommendationField field = new InspectionRecommendationField();
 
