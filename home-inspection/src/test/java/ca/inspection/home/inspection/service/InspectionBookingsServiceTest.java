@@ -94,6 +94,17 @@ public class InspectionBookingsServiceTest {
     }
 
     @Test
+    void buildInvoiceAmount_lineWithNoFee_isSkippedInsteadOfThrowing() {
+        Invoice a = new Invoice(UUID.randomUUID(), "Home Inspection", new BigDecimal("500.00"), null);
+        Invoice blank = new Invoice(UUID.randomUUID(), "Radon Test", null, null);
+
+        InvoiceAmount result = inspectionBookingsService.buildInvoiceAmount(List.of(a, blank), false);
+
+        assertThat(result.getSubtotal()).isEqualByComparingTo("500.00");
+        assertThat(result.getTotal()).isEqualByComparingTo("565.00");
+    }
+
+    @Test
     void buildInvoiceAmount_emptyList_returnsZero() {
         InvoiceAmount result = inspectionBookingsService.buildInvoiceAmount(List.of(), false);
 

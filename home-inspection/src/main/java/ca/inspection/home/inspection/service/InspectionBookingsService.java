@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -332,6 +333,7 @@ public class InspectionBookingsService {
     public InvoiceAmount buildInvoiceAmount(List<Invoice> invoices, boolean removeTax){
         BigDecimal subtotal = invoices.stream()
                 .map(Invoice::getFee)
+                .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return invoiceAmount(subtotal, removeTax);
     }
