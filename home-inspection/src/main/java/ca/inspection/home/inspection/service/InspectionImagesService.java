@@ -224,15 +224,23 @@ public class InspectionImagesService {
         try {
             // Already at print size: annotations are placed against the dimensions read
             // below, so scaling first keeps them proportional for free.
-            Path rendition = getOrCreateReportRendition(location);
+            Path rendition = null;
+            try {
+                rendition = getOrCreateReportRendition(location);
+            } catch (IOException e) {
+                // The cached copy is only a speed-up; a full or read-only volume must not cost the report its photos.
+                log.warn("Could not cache the report copy of {}, scaling it in memory", location.getImageUrl(), e);
+            }
 
             // Nothing to draw, so the cached jpeg goes out as is without a decode.
-            if (annotations == null || annotations.isEmpty()) {
+            if (rendition != null && (annotations == null || annotations.isEmpty())) {
                 return "data:image/jpeg;base64,"
                         + Base64.getEncoder().encodeToString(Files.readAllBytes(rendition));
             }
 
-            BufferedImage img = ImageIO.read(rendition.toFile());
+            BufferedImage img = rendition != null
+                    ? ImageIO.read(rendition.toFile())
+                    : Thumbnails.readScaledToWidth(helperFunctions.resolveUpload(location), maxReportWidth());
             if (img == null) throw new IOException("Unreadable image: " + location.getImageUrl());
 
             Graphics2D graphics2D = img.createGraphics();

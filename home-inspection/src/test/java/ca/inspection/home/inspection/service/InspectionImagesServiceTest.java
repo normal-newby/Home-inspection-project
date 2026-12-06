@@ -645,6 +645,22 @@ public class InspectionImagesServiceTest {
         assertThat(inspectionImagesService.toBase64(id, null)).isNull();
     }
 
+    @Test
+    void toBase64_reportCopyCannotBeWritten_stillEmbedsAScaledPhoto() throws IOException {
+        UUID id = UUID.randomUUID();
+        createJpegFile("photo.jpg", 1200, 900);
+        stubLocation(id, "photo.jpg");
+        stubUploadDir();
+        // A file where the rendition folder should go, so creating it fails like a full or read-only volume.
+        Path blocked = Files.createFile(tempDir.resolve("blocked"));
+        when(helperFunctions.getDirectory(any())).thenReturn(blocked);
+
+        String result = inspectionImagesService.toBase64(id, null);
+
+        assertThat(result).startsWith("data:image/jpeg;base64,");
+        assertThat(decodeBase64Image(result).getWidth()).isEqualTo(800);
+    }
+
     // DELETE IMAGE
 
     @Test
