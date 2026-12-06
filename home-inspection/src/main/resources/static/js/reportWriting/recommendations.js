@@ -14,6 +14,18 @@ let listenersBound = false;
 // The field the buttons act on, read at click time so they follow the selected item.
 let openFieldId = null;
 
+// Autosave only writes what the inspector changed, and only over a panel whose values finished loading.
+let loaded = false;
+let edited = false;
+
+recommendationsWrapper.addEventListener("input", markEdited);
+recommendationsWrapper.addEventListener("change", markEdited);
+
+function markEdited(e) {
+    if (e?.target?.closest?.(".recommendations-add")) return;
+    edited = true;
+}
+
 function sortByValue(definitions) {
     return [...definitions].sort((a, b) => a.value.localeCompare(b.value));
 }
@@ -25,6 +37,7 @@ function createOptionButton(definition, type) {
     btn.dataset.id = definition.id;
     btn.addEventListener("click", () => {
         btn.classList.toggle("selected");
+        edited = true;
     });
     btn.addEventListener("contextmenu", async (e) => {
         // Without this the browser menu opens over the dialog.
@@ -277,6 +290,7 @@ function collectRecommendationsFromUI() {
 
 function submitRecommendations(fieldId, saveAsDefault = false) {
     const payload = collectRecommendationsFromUI();
+    edited = false;
 
     console.log(payload);
 
@@ -298,6 +312,7 @@ function submitRecommendations(fieldId, saveAsDefault = false) {
         highlightExistingValues(saved);
     })
     .catch(error => {
+        edited = true;
         console.error(error);
         notify(`Could not save recommendations: ${error.message}`, { error: true });
     });
@@ -305,6 +320,8 @@ function submitRecommendations(fieldId, saveAsDefault = false) {
 
 export async function setUpRecommendationsPanel(fieldId) {
     openFieldId = fieldId;
+    loaded = false;
+    edited = false;
 
     await getSectionsConfig();
     renderSections();
@@ -324,10 +341,13 @@ export async function setUpRecommendationsPanel(fieldId) {
                 throw new Error(`Failed to load recommendations: ${response.status} ${text}`);
             });
         }
-        return response.json();
+        // An item with no recommendation yet comes back as an empty body.
+        return response.text().then(text => text ? JSON.parse(text) : null);
     })
     .then(recommendations => {
+        if (openFieldId !== fieldId) return;
         highlightExistingValues(recommendations);
+        loaded = true;
     })
     .catch(error => {
         console.error(error);
@@ -430,9 +450,8 @@ export async function setUpDiagramsButton(fieldId) {
     }
 }
 
-// Autosave
 export async function saveRecommendationsIfOpen() {
-    if (!openFieldId || recommendationsPanel.hidden) return;
+    if (!openFieldId || recommendationsPanel.hidden || !loaded || !edited) return;
     await submitRecommendations(openFieldId, saveAsDefaultImplication());
 }
 
