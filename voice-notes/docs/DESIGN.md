@@ -20,9 +20,9 @@ Every field has its own `blank item` value, so a bare `valueId: null` doesn't sa
 
 ## Decisions
 - **One value per finding.** The model picks one value ID; the field (place, type, name) is resolved from that value's definition. There is no separate field pick.
-- **Candidates:** the top 15 values by cosine similarity, plus the blank item of each distinct field among them (so up to 30). The ID check in code accepts only IDs from this combined list.
+- **Candidates:** the top 15 values by cosine similarity, plus the blank item of each distinct field among them, plus the blank items of the blank-only fields (mostly each place's "General" fields, which have no value to embed) for each place among them, at most 3 per place. The ID check in code accepts only IDs from this combined list.
 - **Embedding the values:** blank-item rows are left out of the embedding index, because "field name + blank item" would only match on the field name. They enter the shortlist through the rule above.
-- **Triggers:** `start note` … `end note` (English) and `开始记录` … `结束记录` (Chinese), both editable in `config.py`. Matching ignores case and surrounding punctuation.
+- **Triggers:** `start note` … `end note` (English, plural "notes" accepted) and `开始记录` … `结束记录` (Chinese, plus traditional 開始記錄/結束記錄 and Whisper's 纪录 spelling), editable in `config.py`. Matching ignores case and surrounding punctuation. The Whisper `initial_prompt` contains no trigger words and transcription skips silence (VAD), because Whisper can repeat its prompt over silence and create fake findings.
 - **Place after the start trigger:** used as a filter only if it exactly matches one of the 9 English `field_place` names; otherwise search all places. No Chinese place lookup.
 - **No triggers in a file:** treat the whole transcript as one finding (as in SPEC).
 - **Models:** Whisper `large-v3-turbo`, `int8_float16`; embeddings `bge-m3`; LLM `qwen2.5:7b`. The LLM can be swapped with `--llm` (e.g. `qwen3:8b`).

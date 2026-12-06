@@ -1,0 +1,9 @@
+faster-whisper>=1.2,<2
+# av 19 dropped the metadata_errors argument faster-whisper 1.2.1 passes to av.open
+av<19
+numpy
+requests
+pytest
+# CUDA 12 runtime DLLs for CTranslate2 on Windows (transcribe.py adds their bin dirs to the DLL path)
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*
